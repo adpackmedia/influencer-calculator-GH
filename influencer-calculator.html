@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Instagram Influencer ROI Calculator</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #f5f6f8;
+    color: #1a1a1a;
+    padding: 24px;
+    line-height: 1.45;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  header {
+    margin-bottom: 24px;
+  }
+  h1 { font-size: 26px; font-weight: 700; margin-bottom: 4px; }
+  .sub { color: #666; font-size: 14px; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: #fff;
+    border: 1px solid #e4e6ea;
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .card h2 {
+    font-size: 14px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #555;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #eee;
+  }
+
+  .row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .row label {
+    flex: 1;
+    font-size: 14px;
+    color: #333;
+  }
+  .row label .hint {
+    display: block;
+    font-size: 11px;
+    color: #888;
+    font-weight: 400;
+    margin-top: 2px;
+  }
+  .row input, .row select {
+    width: 130px;
+    padding: 8px 10px;
+    border: 1px solid #d0d3d8;
+    border-radius: 6px;
+    font-size: 14px;
+    font-family: inherit;
+    text-align: right;
+  }
+  .row input:focus, .row select:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  }
+  .row select { text-align: left; }
+
+  .results-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .metric {
+    background: #f8f9fb;
+    border: 1px solid #ebedf0;
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .metric .lbl {
+    font-size: 11px;
+    text-transform: uppercase;
+    color: #777;
+    letter-spacing: 0.4px;
+    margin-bottom: 4px;
+    font-weight: 600;
+  }
+  .metric .val {
+    font-size: 22px;
+    font-weight: 700;
+    color: #111;
+  }
+  .metric .sub {
+    font-size: 12px;
+    color: #888;
+    margin-top: 2px;
+  }
+
+  .verdict {
+    margin-top: 16px;
+    padding: 16px;
+    border-radius: 10px;
+    font-weight: 600;
+    text-align: center;
+    font-size: 15px;
+  }
+  .verdict.green { background: #e8f5e9; color: #1b5e20; border: 1px solid #a5d6a7; }
+  .verdict.amber { background: #fff8e1; color: #8a6300; border: 1px solid #ffd966; }
+  .verdict.red { background: #fdecea; color: #b71c1c; border: 1px solid #f1a9a0; }
+
+  .toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .toggle input { width: auto; }
+
+  .formula-note {
+    font-size: 12px;
+    color: #777;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed #e4e6ea;
+  }
+
+  .scenario-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 8px;
+    font-size: 13px;
+  }
+  .scenario-table th, .scenario-table td {
+    padding: 8px 10px;
+    text-align: right;
+    border-bottom: 1px solid #eef0f2;
+  }
+  .scenario-table th:first-child, .scenario-table td:first-child { text-align: left; }
+  .scenario-table thead th {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: #666;
+    font-weight: 600;
+    background: #f8f9fb;
+  }
+  .scenario-table tbody tr:last-child td { border-bottom: none; font-weight: 600; }
+
+  .pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    background: #eef2ff;
+    color: #3730a3;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Instagram Influencer ROI Calculator</h1>
+    <p class="sub">Plug in a deal and see expected clicks, sales, ROAS, and your max fee. Toggle paid amplification to see how editing the asset into a paid partnership changes the maths.</p>
+  </header>
+
+  <div class="grid">
+    <!-- LEFT: INPUTS -->
+    <div>
+      <div class="card">
+        <h2>1. The Deal</h2>
+        <div class="row">
+          <label>Influencer name<span class="hint">For your reference</span></label>
+          <input type="text" id="name" value="@example" style="text-align:left">
+        </div>
+        <div class="row">
+          <label>Content type</label>
+          <select id="type">
+            <option value="story">Story (24h slot)</option>
+            <option value="reel">Reel</option>
+            <option value="post">Feed post</option>
+            <option value="combo">Story + Reel combo</option>
+          </select>
+        </div>
+        <div class="row">
+          <label>Influencer fee (£)<span class="hint">e.g. 600 for a 24h story</span></label>
+          <input type="number" id="fee" value="600" min="0">
+        </div>
+        <div class="row">
+          <label>Avg organic views<span class="hint">From their media kit / past data</span></label>
+          <input type="number" id="views" value="28232" min="0">
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:20px">
+        <h2>2. Performance Assumptions</h2>
+        <div class="row">
+          <label>Data source<span class="hint">Use real click data if the influencer shares it</span></label>
+          <select id="dataMode">
+            <option value="ctr">Estimate by CTR %</option>
+            <option value="clicks" selected>I know avg link clicks</option>
+          </select>
+        </div>
+        <div class="row" id="ctrRow" style="display:none">
+          <label>Link CTR (%)<span class="hint">% of viewers tapping the link. Stories ~0.5-2%</span></label>
+          <input type="number" id="ctr" value="1.0" step="0.1" min="0">
+        </div>
+        <div class="row" id="clicksRow">
+          <label>Avg link clicks per story<span class="hint">From their media kit / screenshots</span></label>
+          <input type="number" id="avgClicks" value="1031" min="0">
+        </div>
+        <div class="row" id="derivedCtrRow">
+          <label>Implied CTR<span class="hint">Calculated for you — sanity check</span></label>
+          <input type="text" id="derivedCtr" readonly style="background:#f3f4f6;color:#444">
+        </div>
+        <div class="row">
+          <label>Landing → purchase conversion rate (%)<span class="hint">Your site CVR. DTC typical 2-4%</span></label>
+          <input type="number" id="cvr" value="3.0" step="0.1" min="0">
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:20px">
+        <h2>3. Product Economics</h2>
+        <div class="row">
+          <label>AOV (£)<span class="hint">Average order value</span></label>
+          <input type="number" id="aov" value="30" min="0">
+        </div>
+        <div class="row">
+          <label>Gross margin (%)<span class="hint">After COGS &amp; shipping. For ROI calc</span></label>
+          <input type="number" id="margin" value="60" min="0" max="100">
+        </div>
+        <div class="row">
+          <label>Target ROAS<span class="hint">Your green-light threshold</span></label>
+          <input type="number" id="targetRoas" value="2.0" step="0.1" min="0">
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:20px">
+        <h2>4. Paid Amplification <span class="pill">Optional</span></h2>
+        <label class="toggle">
+          <input type="checkbox" id="paidOn">
+          Boost asset as a paid partnership
+        </label>
+        <div class="row">
+          <label>Additional ad spend (£)</label>
+          <input type="number" id="paidSpend" value="500" min="0">
+        </div>
+        <div class="row">
+          <label>Paid CPM (£)<span class="hint">Meta partnership ad CPM, typical £5-15</span></label>
+          <input type="number" id="paidCpm" value="8" step="0.5" min="0">
+        </div>
+        <div class="row">
+          <label>Paid CTR (%)<span class="hint">Often 0.8-2% for paid partnerships</span></label>
+          <input type="number" id="paidCtr" value="1.2" step="0.1" min="0">
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: RESULTS -->
+    <div>
+      <div class="card">
+        <h2>Expected Performance</h2>
+        <div class="results-grid">
+          <div class="metric">
+            <div class="lbl">Link clicks</div>
+            <div class="val" id="rClicks">—</div>
+            <div class="sub" id="rClicksSub">organic only</div>
+          </div>
+          <div class="metric">
+            <div class="lbl">Orders</div>
+            <div class="val" id="rOrders">—</div>
+            <div class="sub" id="rOrdersSub"></div>
+          </div>
+          <div class="metric">
+            <div class="lbl">Revenue</div>
+            <div class="val" id="rRev">—</div>
+            <div class="sub" id="rRevSub"></div>
+          </div>
+          <div class="metric">
+            <div class="lbl">Gross profit</div>
+            <div class="val" id="rProfit">—</div>
+            <div class="sub" id="rProfitSub">after margin, before fee</div>
+          </div>
+          <div class="metric">
+            <div class="lbl">ROAS</div>
+            <div class="val" id="rRoas">—</div>
+            <div class="sub">Revenue ÷ Total cost</div>
+          </div>
+          <div class="metric">
+            <div class="lbl">ROI (profit basis)</div>
+            <div class="val" id="rRoi">—</div>
+            <div class="sub">(Profit − Cost) ÷ Cost</div>
+          </div>
+          <div class="metric">
+            <div class="lbl">CPV (organic)</div>
+            <div class="val" id="rCpv">—</div>
+            <div class="sub">Fee ÷ Views</div>
+          </div>
+          <div class="metric">
+            <div class="lbl">CPA</div>
+            <div class="val" id="rCpa">—</div>
+            <div class="sub">Total cost ÷ Orders</div>
+          </div>
+        </div>
+
+        <div class="verdict" id="verdict">—</div>
+
+        <div class="formula-note">
+          <strong>Max fee at target ROAS:</strong> <span id="maxFee">—</span> &nbsp;·&nbsp;
+          <strong>Max CPV at target:</strong> <span id="maxCpv">—</span><br>
+          Anything above these is a red light unless you have other reasons to do the deal.
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:20px">
+        <h2>Organic vs. Paid-Boosted Comparison</h2>
+        <table class="scenario-table">
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th>Organic only</th>
+              <th>Organic + Paid</th>
+              <th>Δ</th>
+            </tr>
+          </thead>
+          <tbody id="compareBody">
+            <tr><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+          </tbody>
+        </table>
+        <div class="formula-note">
+          Paid scenario adds boosted reach via the partnership ad. Useful for stress-testing whether amplification rescues a borderline deal — or just inflates the bill.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmtGBP = n => '£' + (Math.round(n * 100) / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtGBP0 = n => '£' + Math.round(n).toLocaleString('en-GB');
+const fmtN = n => Math.round(n).toLocaleString('en-GB');
+const fmtX = n => (Math.round(n * 100) / 100).toFixed(2) + 'x';
+const fmtP = n => (Math.round(n * 10) / 10).toFixed(1) + '%';
+
+function calcScenario(views, fee, ctrPct, cvrPct, aov, marginPct) {
+  const clicks = views * (ctrPct / 100);
+  const orders = clicks * (cvrPct / 100);
+  const revenue = orders * aov;
+  const grossProfit = revenue * (marginPct / 100);
+  const cost = fee;
+  const roas = cost > 0 ? revenue / cost : 0;
+  const roi = cost > 0 ? (grossProfit - cost) / cost : 0;
+  const cpa = orders > 0 ? cost / orders : 0;
+  return { views, clicks, orders, revenue, grossProfit, cost, roas, roi, cpa };
+}
+
+function calc() {
+  const fee = +$('fee').value || 0;
+  const views = +$('views').value || 0;
+  const cvr = +$('cvr').value || 0;
+  const aov = +$('aov').value || 0;
+  const margin = +$('margin').value || 0;
+  const targetRoas = +$('targetRoas').value || 1;
+
+  // Data source toggle: derive CTR from clicks, or use entered CTR
+  const mode = $('dataMode').value;
+  $('ctrRow').style.display = (mode === 'ctr') ? 'flex' : 'none';
+  $('clicksRow').style.display = (mode === 'clicks') ? 'flex' : 'none';
+  $('derivedCtrRow').style.display = (mode === 'clicks') ? 'flex' : 'none';
+
+  let ctr;
+  if (mode === 'clicks') {
+    const avgClicks = +$('avgClicks').value || 0;
+    ctr = views > 0 ? (avgClicks / views) * 100 : 0;
+    $('derivedCtr').value = fmtP(ctr) + '  (' + fmtN(avgClicks) + ' clicks ÷ ' + fmtN(views) + ' views)';
+  } else {
+    ctr = +$('ctr').value || 0;
+  }
+
+  const paidOn = $('paidOn').checked;
+  const paidSpend = +$('paidSpend').value || 0;
+  const paidCpm = +$('paidCpm').value || 0;
+  const paidCtr = +$('paidCtr').value || 0;
+
+  // Organic-only scenario
+  const organic = calcScenario(views, fee, ctr, cvr, aov, margin);
+
+  // Paid scenario: add paid views/clicks
+  const paidViews = paidCpm > 0 ? (paidSpend / paidCpm) * 1000 : 0;
+  const paidClicks = paidViews * (paidCtr / 100);
+  const paidOrders = paidClicks * (cvr / 100);
+  const paidRevenue = paidOrders * aov;
+  const paidProfit = paidRevenue * (margin / 100);
+
+  const combined = {
+    views: organic.views + paidViews,
+    clicks: organic.clicks + paidClicks,
+    orders: organic.orders + paidOrders,
+    revenue: organic.revenue + paidRevenue,
+    grossProfit: organic.grossProfit + paidProfit,
+    cost: fee + paidSpend,
+  };
+  combined.roas = combined.cost > 0 ? combined.revenue / combined.cost : 0;
+  combined.roi = combined.cost > 0 ? (combined.grossProfit - combined.cost) / combined.cost : 0;
+  combined.cpa = combined.orders > 0 ? combined.cost / combined.orders : 0;
+
+  const active = paidOn ? combined : organic;
+
+  // Display headline metrics
+  $('rClicks').textContent = fmtN(active.clicks);
+  $('rClicksSub').textContent = paidOn ? `incl. ${fmtN(paidClicks)} from paid` : 'organic only';
+  $('rOrders').textContent = fmtN(active.orders);
+  $('rOrdersSub').textContent = `at ${fmtP(cvr)} site CVR`;
+  $('rRev').textContent = fmtGBP0(active.revenue);
+  $('rRevSub').textContent = `${fmtN(active.orders)} orders × ${fmtGBP0(aov)}`;
+  $('rProfit').textContent = fmtGBP0(active.grossProfit);
+  $('rProfitSub').textContent = `${fmtP(margin)} margin`;
+  $('rRoas').textContent = fmtX(active.roas);
+  $('rRoi').textContent = active.roi >= 0 ? '+' + Math.round(active.roi * 100) + '%' : Math.round(active.roi * 100) + '%';
+  $('rCpv').textContent = views > 0 ? fmtGBP((fee / views) * 1000) + ' /1k' : '—';
+  $('rCpa').textContent = active.orders > 0 ? fmtGBP(active.cpa) : '—';
+
+  // Max fee at target ROAS
+  const totalRevenuePotential = paidOn ? (organic.revenue + paidRevenue) : organic.revenue;
+  const totalNonFeeCost = paidOn ? paidSpend : 0;
+  const maxFee = (totalRevenuePotential / targetRoas) - totalNonFeeCost;
+  $('maxFee').textContent = maxFee > 0 ? fmtGBP0(maxFee) : '£0 (deal fails target at any fee)';
+  const maxCpvVal = views > 0 && maxFee > 0 ? (maxFee / views) * 1000 : 0;
+  $('maxCpv').textContent = maxCpvVal > 0 ? fmtGBP(maxCpvVal) + ' /1k views' : '—';
+
+  // Verdict
+  const v = $('verdict');
+  v.classList.remove('green', 'amber', 'red');
+  if (active.roas >= targetRoas) {
+    v.classList.add('green');
+    v.textContent = `GREEN LIGHT · ${fmtX(active.roas)} ROAS beats your ${fmtX(targetRoas)} target. Worth booking.`;
+  } else if (active.roas >= targetRoas * 0.75) {
+    v.classList.add('amber');
+    v.textContent = `AMBER · ${fmtX(active.roas)} ROAS — close to your ${fmtX(targetRoas)} target. Negotiate fee or test.`;
+  } else {
+    v.classList.add('red');
+    v.textContent = `RED LIGHT · ${fmtX(active.roas)} ROAS vs ${fmtX(targetRoas)} target. Push back on price or pass.`;
+  }
+
+  // Comparison table
+  const rows = [
+    ['Views', fmtN(organic.views), fmtN(combined.views), '+' + fmtN(combined.views - organic.views)],
+    ['Clicks', fmtN(organic.clicks), fmtN(combined.clicks), '+' + fmtN(combined.clicks - organic.clicks)],
+    ['Orders', fmtN(organic.orders), fmtN(combined.orders), '+' + fmtN(combined.orders - organic.orders)],
+    ['Revenue', fmtGBP0(organic.revenue), fmtGBP0(combined.revenue), '+' + fmtGBP0(combined.revenue - organic.revenue)],
+    ['Total cost', fmtGBP0(organic.cost), fmtGBP0(combined.cost), '+' + fmtGBP0(combined.cost - organic.cost)],
+    ['ROAS', fmtX(organic.roas), fmtX(combined.roas), (combined.roas - organic.roas >= 0 ? '+' : '') + (combined.roas - organic.roas).toFixed(2) + 'x'],
+  ];
+  $('compareBody').innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
+}
+
+document.querySelectorAll('input, select').forEach(el => el.addEventListener('input', calc));
+calc();
+</script>
+</body>
+</html>
